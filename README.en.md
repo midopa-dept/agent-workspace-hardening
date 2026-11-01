@@ -1,0 +1,63 @@
+# agent-workspace-hardening
+
+[한국어](README.md) · English
+
+Settings and test records for narrowing what coding agents (Claude Code, Codex) can reach when they work with a shell on a personal Mac. This is a generalized copy of the macOS managed settings, PreToolUse hook, and workspace rules actually in use, together with what was tested at each step, where it broke, and what fixed it.
+
+The core of the repository is not the settings themselves but the record of **where permission rules did not behave as expected**, found by testing ([docs/FINDINGS.md](docs/FINDINGS.md)). For example:
+
+- A single form, `git -C <path> push --force`, bypassed every git deny rule (F1).
+- `:*` in the middle of a pattern is not a wildcard, so the rule blocked nothing (F2).
+- The session's working directory is automatically writable, so a folder that was only read-denied could be written to (F5).
+- A `Read(…)` deny also applied to sandbox reads and broke `git push` (F6).
+
+> The detailed documents are written in Korean. The tables below link to them.
+
+## What it tries to contain
+
+The agent runs a shell as the same user account as the person. It can misread an instruction, or follow instructions planted in a file or web page it reads (prompt injection). This setup tries to limit the damage in that case.
+
+| Risk | Control |
+| --- | --- |
+| Reading personal files and keys, damaging other volumes | Sandbox filesystem deny (read and write), permission Read/Edit deny, no searching `~`, `/`, or `/Volumes` |
+| Sending data out | Sandbox network domain allowlist (Bash subprocesses) |
+| Irreversible git operations (force push, remote deletion, `reset --hard`, `clean`, …) | Permission deny/ask (plain form + `git -C` form) → [git-guard hook](hooks/) (inspects the whole command) → GitHub branch protection and token scope |
+| Hooks or MCP servers planted in a repository running outside the sandbox in the next session | Only managed hooks and MCP servers allowed; writes to `.claude/` and `.mcp.json` inside repositories denied |
+| Using the person's GitHub credentials | Agent-only gh and git configuration with a narrowly scoped token ([docs/GITHUB-AGENT-AUTH.md](docs/GITHUB-AGENT-AUTH.md)) |
+| The agent lifting its own restrictions | Managed settings (root-owned), bypass-permissions mode disabled, no sandbox escape, shell startup files and agent config folders write-denied |
+
+Permission rules and the hook stop the forms an agent normally uses. They cannot fully confine a program running with the same user privileges. The last line of defense for irreversible actions is therefore GitHub-side settings and token scope.
+
+## Contents
+
+| Path | Contents |
+| --- | --- |
+| [managed-settings/](managed-settings/) | Example managed settings (JSON), what each part does, and how it differs from the installed copy |
+| [hooks/](hooks/) | git-guard PreToolUse hook, test script (70 cases), test results |
+| [workspace/](workspace/) | Workspace layout (work, model, and archive volumes; repos, labs, records) and templates for the workspace root instructions |
+| [docs/FINDINGS.md](docs/FINDINGS.md) | Behaviors found by testing (F1–F12) and what could not be confirmed |
+| [docs/HISTORY.md](docs/HISTORY.md) | What changed from managed settings v5 to v9h, and why |
+| [docs/TEST-PLAN.md](docs/TEST-PLAN.md) | A 23-step test for a person to follow after installing, and how to roll back |
+| [docs/GITHUB-AGENT-AUTH.md](docs/GITHUB-AGENT-AUTH.md) | Separating human and agent GitHub credentials; steps for publishing a repository that has no remote |
+
+## How to use
+
+1. Read [managed-settings/README.md](managed-settings/README.md) and adapt the example paths to your setup. `/Users/YOU` must be replaced.
+2. Set up agent-only credentials first, following [docs/GITHUB-AGENT-AUTH.md](docs/GITHUB-AGENT-AUTH.md).
+3. Install the hook and managed settings with steps 0–1 of [docs/TEST-PLAN.md](docs/TEST-PLAN.md), then follow the step 2 tests. Read the startup warnings.
+4. Put the templates from [workspace/](workspace/) in your workspace root.
+
+## Test environment and limits
+
+- 2026-11-01, macOS 26.2 (Apple Silicon), Claude Code 2.1.309, gh 2.103.3, git 2.56.0 (Homebrew). The observations hold for these versions. Claude Code's permission and sandbox behavior may change between versions.
+- In-session blocking tests for v9h were not recorded separately. There are the local hook tests (70/70) and an observation that the hook actually blocked a command in the session that prepared this repository (see "확인하지 못한 것" in FINDINGS).
+- Claude Code managed settings do not apply to Codex. In this setup Codex runs in a sandbox with networking off and does not push.
+
+## Related repositories
+
+- [cairn-harness](https://github.com/midopa-dept/cairn-harness): authority, task state, verification, and acceptance contracts for projects where agents change code over long periods. This repository covers "what an agent can reach"; Cairn covers "when an agent may say the work is done."
+- [education-harness](https://github.com/midopa-dept/education-harness): rules learned while producing course material the same way.
+
+## License
+
+[MIT License](LICENSE).
