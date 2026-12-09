@@ -33,8 +33,8 @@
 | [managed-settings/](managed-settings/) | 관리 설정 예시(JSON)와 항목별 설명, 설치본과 다른 점 |
 | [hooks/](hooks/) | git-guard PreToolUse hook, 시험 스크립트(70건), 시험 결과 |
 | [workspace/](workspace/) | 작업공간 구조(작업·모델·보관 볼륨, repos·labs·records)와 작업 루트 지침 템플릿 |
-| [docs/FINDINGS.md](docs/FINDINGS.md) | 시험에서 찾은 동작 F1~F12와 확인하지 못한 것 |
-| [docs/HISTORY.md](docs/HISTORY.md) | 관리 설정 v5 → v9h에서 바꾼 것과 계기 |
+| [docs/FINDINGS.md](docs/FINDINGS.md) | 시험·운영 중 찾은 동작 F1~F21과 확인하지 못한 것 |
+| [docs/HISTORY.md](docs/HISTORY.md) | 관리 설정 v5 → v9h → 설치본 v12.118에서 바꾼 것과 계기(샌드박스 밖 래퍼·사람 설치 한 줄 포함) |
 | [docs/TEST-PLAN.md](docs/TEST-PLAN.md) | 설치 뒤 사람이 따라 하는 시험 23단계와 되돌리기 |
 | [docs/GITHUB-AGENT-AUTH.md](docs/GITHUB-AGENT-AUTH.md) | 사람·에이전트 GitHub 인증 분리, 원격 없는 저장소 올리기 순서 |
 
@@ -47,6 +47,7 @@
 
 ## 시험 환경과 한계
 
+- 설치본은 지금 v12.118이지만 예시 JSON은 v9h를 일반화한 것이다(래퍼 구조는 [HISTORY](docs/HISTORY.md)에 설명만 있다). F1~F12는 2026-11-01, F13~F21은 11-09~12-02 운영 중 관찰이다.
 - 2026-11-01, macOS 26.2(Apple Silicon), Claude Code 2.1.309, gh 2.103.3, git 2.56.0(Homebrew). 관찰은 이 판들에서 성립한다. Claude Code의 권한·샌드박스 동작은 판에 따라 바뀔 수 있다.
 - v9h의 세션 안 차단 시험 결과는 따로 기록하지 않았다. hook 로컬 시험(70/70)과, 이 저장소를 준비하던 세션에서 hook이 실제로 명령을 막은 관찰이 있다([FINDINGS](docs/FINDINGS.md) "확인하지 못한 것").
 - Codex에는 Claude Code 관리 설정이 적용되지 않는다. 이 구성에서 Codex는 네트워크를 끈 샌드박스로 쓰고 push하지 않는다.
