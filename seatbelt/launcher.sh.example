@@ -1,0 +1,39 @@
+#!/bin/sh
+# launcher.sh.example — start a second agent CLI inside a Seatbelt profile, with a fixed settings file
+# and the broker (../broker/) running next to it outside the sandbox.
+# Install a copy owned by root (e.g. /opt/agent-tools/bin/agent-auditor, mode 755) and the parts
+# (profile, settings, broker) root-owned and not writable by the agents. A person runs it in a terminal;
+# an agent session that is itself sandboxed cannot (sandbox-exec does not nest).
+set -u
+D=/opt/agent-tools/agent                 # profile, settings and broker, root-owned
+AGENT=/Users/YOU/.local/bin/agent-cli    # the agent CLI
+WORK=/path/to/workspace                  # the agent's working folder (read-mostly)
+SPOOL=/path/to/scratch/agent-requests    # writable by the agent, read by the broker
+PY=/usr/bin/python3
+
+for f in "$D/agent.sb" "$D/agent-settings.json" "$D/broker.py"; do
+  O=$(/usr/bin/stat -f '%Su %Lp' "$f" 2>/dev/null)
+  case "$O" in "root "[0-7][0145][0145]) ;; *) echo "stop: $f is not root-owned and read-only ($O)" >&2; exit 70 ;; esac
+done
+# Refuse arguments that would change the confinement or open the session to the outside.
+for a in "$@"; do
+  case "$a" in
+    --dangerously-skip-permissions*|--settings*|--sandbox*|--remote-*|login|logout|update|install)
+      echo "stop: '$a' is not allowed here; log in and update outside the sandbox" >&2; exit 64 ;;
+  esac
+done
+# The agent CLI's own "Auto" mode runs every shell command inside its own sandbox-exec, which cannot nest
+# inside this profile (rc 71). Default to a mode that edits without asking and let the fixed settings
+# auto-run commands; the profile is the boundary and the settings' deny rules still apply (measure it).
+MODE=1
+for a in "$@"; do case "$a" in --mode|--mode=*) MODE= ;; esac; done
+[ -n "$MODE" ] && set -- --mode accept-edits "$@"
+
+cd "$WORK" || exit 69
+/bin/mkdir -p "$SPOOL/done" || exit 73
+"$PY" -I -B "$D/broker.py" --parent $$ --spool "$SPOOL" --repo "$WORK" --clone /path/to/broker-clone \
+  --remote-prefix https://git.example.org/team/ --notify /opt/agent-tools/bin/notify &
+BP=$!
+trap 'kill "$BP" 2>/dev/null' EXIT INT TERM HUP
+/usr/bin/sandbox-exec -f "$D/agent.sb" "$AGENT" --settings "$D/agent-settings.json" "$@"
+exit $?

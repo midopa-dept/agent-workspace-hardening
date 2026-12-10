@@ -33,7 +33,7 @@
 
 ## 실제 설치본과 다른 점
 
-이 예시는 첫 공개판 설치본(v9h)에서 다음만 바꾼 것이다. 설치본은 이후 v12.118까지 올랐고, `/opt/claude-tools/bin/` 래퍼용 `allow`·`ask`·`excludedCommands` 줄, 평가 보류 폴더 deny, 유닉스 소켓 허용, 늘어난 망 허용 목록은 예시에 없다([HISTORY](../docs/HISTORY.md)).
+이 예시는 첫 공개판 설치본(v9h)에서 다음만 바꾼 것이다. 설치본은 이후 v12.129까지 올랐고(12-10 정리: 사용자 규칙 인정, 망 목록 밖은 승인, 사용자 hook·MCP 허용 — [HISTORY](../docs/HISTORY.md) v12.125–v12.126), `/opt/claude-tools/bin/` 래퍼용 `allow`·`ask`·`excludedCommands` 줄, 평가 보류 폴더 deny, 유닉스 소켓 허용, 늘어난 망 허용 목록은 예시에 없다([HISTORY](../docs/HISTORY.md)).
 
 - 개인 SMB 공유 볼륨 두 개의 Read·Edit·find deny와 denyRead·denyWrite 줄을 뺐다. 공유 볼륨이 있다면 `/Volumes/Archive`와 같은 방식(Read·Edit deny, `find` deny, denyRead, denyWrite)으로 더한다.
 - iTerm2 상태 표시 hook(모든 이벤트)을 뺐다. git-guard hook만 남겼다.

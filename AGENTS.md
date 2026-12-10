@@ -17,6 +17,10 @@
 ```bash
 python3 -I -m json.tool managed-settings/managed-settings.example.json > /dev/null && echo json-ok
 ```
+```bash
+python3 -I -m unittest discover -s tests
+```
+- `seatbelt/agent.sb.example`은 `seatbelt/make_profile.py`로 만든다(단위 시험이 바이트 대조). 손으로 고치지 않는다.
 
 ## 지킬 것
 
