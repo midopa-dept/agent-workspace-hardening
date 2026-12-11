@@ -13,6 +13,8 @@ The core of the repository is not the settings themselves but the record of **wh
 
 > The detailed documents are written in Korean. The tables below link to them.
 
+**Third edition (2026-12-11)**: locking chat bots in an agent-terminal manager to read-only, and widening a confined auditor's write boundary to a whole workspace folder with a re-deny block inside it. It records that a bot folder's project settings merge with the managed layer (F32), that path-based rules are bypassed by renaming an ancestor folder or hard-linking (F36), that a mid-pattern wildcard rule (`git * push *`) was actually enforced (F38), and that a self-test left empty `.env` files in a sandbox that allowed creating but not deleting (F37). It also notes what a cross-vendor advisory and a separate reviewer instance each found, round by round (F41). Whether renaming or moving a bot's folder bypasses its lock has not been measured yet (a placeholder, F39).
+
 ## What it tries to contain
 
 The agent runs a shell as the same user account as the person. It can misread an instruction, or follow instructions planted in a file or web page it reads (prompt injection). This setup tries to limit the damage in that case.
@@ -35,13 +37,13 @@ Permission rules and the hook stop the forms an agent normally uses. They cannot
 | [managed-settings/](managed-settings/) | Example managed settings (JSON), what each part does, and how it differs from the installed copy |
 | [hooks/](hooks/) | git-guard PreToolUse hook, test script (70 cases), test results |
 | [workspace/](workspace/) | Workspace layout (work, model, and archive volumes; repos, labs, records) and templates for the workspace root instructions |
-| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Second edition: one person, several Claude Code sessions and a model from another vendor (Gemini, through the Antigravity CLI `agy`) as director and auditor; layers, who writes what, principles (in Korean) |
+| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Second edition: one person, several Claude Code sessions and a model from another vendor (Gemini, through the Antigravity CLI `agy`) as director and auditor; layers, who writes what, principles. Third edition: read-only layout for chat bots; widening a write boundary by re-denying after the allow (in Korean) |
 | [seatbelt/](seatbelt/) | Seatbelt profile generator for a second agent CLI (built from the managed settings denyRead), example profile, self-test with a canary file, example launcher |
 | [broker/](broker/) | Out-of-sandbox broker that only notifies and pushes audit files for the confined agent |
 | [audit/](audit/) | Cross-model audit ledger (REQUIRED/HOLD/PASS; a PASS counts only if committed with the auditor trailer) |
 | [tests/](tests/) | Unit tests for the generator, broker and ledger (standard library) |
-| [docs/FINDINGS.md](docs/FINDINGS.md) | Behaviors found by testing and operation (F1–F29) and what could not be confirmed |
-| [docs/HISTORY.md](docs/HISTORY.md) | What changed from managed settings v5 to v9h to the installed v12.129 (including the out-of-sandbox wrappers and the one-line human install), and why |
+| [docs/FINDINGS.md](docs/FINDINGS.md) | Behaviors found by testing and operation (F1–F42) and what could not be confirmed (including third-edition placeholders) |
+| [docs/HISTORY.md](docs/HISTORY.md) | What changed from managed settings v5 to v9h to the installed v12.133 (v12.134 and v12.135 prepared but not installed) (including the out-of-sandbox wrappers and the one-line human install), and why |
 | [docs/TEST-PLAN.md](docs/TEST-PLAN.md) | A 23-step test for a person to follow after installing, and how to roll back |
 | [docs/GITHUB-AGENT-AUTH.md](docs/GITHUB-AGENT-AUTH.md) | Separating human and agent GitHub credentials; steps for publishing a repository that has no remote |
 
@@ -55,7 +57,8 @@ Permission rules and the hook stop the forms an agent normally uses. They cannot
 ## Test environment and limits
 
 - Second edition (2026-12): a second agent CLI runs inside an outer Seatbelt profile; its "Auto" mode nests its own sandbox-exec and fails with rc 71 (F22), and it reads its login token from the keychain, so the keychain cannot be closed (F23). Unit tests: `python3 -I -m unittest discover -s tests` (Python 3.11+); the Seatbelt self-test runs on macOS.
-- The installed copy is now v12.129, but the example JSON is still a generalization of v9h (the wrapper structure is only described in [HISTORY](docs/HISTORY.md), in Korean). F1–F12 date from 2026-11-01; F13–F21 are observations from running the setup between 11-09 and 12-02.
+- Third edition (2026-12-11): F30–F42 were measured on Claude Code 2.1.332 and Codex 0.175.0. v12.134 and v12.135 had only passed rehearsal when this was written, so their in-bot results (rename/move bypass probes, `computer` verb denial) are marked as placeholders with no result.
+- The installed copy is now v12.133, but the example JSON is still a generalization of v9h (the wrapper structure is only described in [HISTORY](docs/HISTORY.md), in Korean). F1–F12 date from 2026-11-01; F13–F21 are observations from running the setup between 11-09 and 12-02.
 - 2026-11-01, macOS 26.2 (Apple Silicon), Claude Code 2.1.309, gh 2.103.3, git 2.56.0 (Homebrew). The observations hold for these versions. Claude Code's permission and sandbox behavior may change between versions.
 - In-session blocking tests for v9h were not recorded separately. There are the local hook tests (70/70) and an observation that the hook actually blocked a command in the session that prepared this repository (see "확인하지 못한 것" in FINDINGS).
 - Claude Code managed settings do not apply to Codex. In this setup Codex runs in a sandbox with networking off and does not push.
