@@ -1,6 +1,6 @@
 # 판 변경 이력
 
-관리 설정은 시험에서 빈틈이 나올 때마다 판을 올렸다. 설치본의 지금 판은 v12.135다(3판 공개 2026-12. 관리 설정은 v12.134, 봇 설정과 마지막 설치 묶음은 v12.135, 둘 다 12-11 13:51 설치). 다만 [managed-settings.example.json](../managed-settings/managed-settings.example.json)은 여전히 첫 공개판 v9h를 일반화한 것이고, v10 이후의 샌드박스 밖 래퍼 구조(아래 표의 v10~)는 예시에 들어 있지 않다(바꾼 점은 [managed-settings/README.md](../managed-settings/README.md)). v9h 뒤의 판은 수가 많아(v12.135까지) 하나씩 적지 않고 단계로 묶었다. F 번호는 [FINDINGS.md](FINDINGS.md)의 항목이다.
+관리 설정은 시험에서 빈틈이 나올 때마다 판을 올렸다. 설치본의 지금 판은 v12.137이다(4판 공개 2026-12. 관리 설정은 v12.136, GPU 학습 래퍼는 v12.137, 둘 다 2026-12-12 설치. 봇 설정은 v12.135 그대로). 다만 [managed-settings.example.json](../managed-settings/managed-settings.example.json)은 여전히 첫 공개판 v9h를 일반화한 것이고, v10 이후의 샌드박스 밖 래퍼 구조(아래 표의 v10~)는 예시에 들어 있지 않다(바꾼 점은 [managed-settings/README.md](../managed-settings/README.md)). v9h 뒤의 판은 수가 많아(v12.137까지) 하나씩 적지 않고 단계로 묶었다. F 번호는 [FINDINGS.md](FINDINGS.md)의 항목이다.
 
 | 판 | 바꾼 것 | 계기 |
 | --- | --- | --- |
@@ -31,6 +31,8 @@
 | v12.133 (12-11) | 감사관 Seatbelt 쓰기 경계를 작업 루트 전체로 넓히되 그 안에서 다시 막음: 설정 폴더·봉인 평가·`.env`·읽기 거부 자리, 저장소 `.git`의 `config`·`hooks`·`info`·worktree/modules 설정·`commondir`·`gitdir`·`.git` 항목 자체, 하위 `.claude`·`.mcp.json`·`.vscode`·`.idea`·`.gitmodules`, 거부 자리 조상 폴더 literal, `(deny file-link)`. 로컬 커밋 자리는 열어 둠. selftest에 새 경계 칸·허용 쓰기 칸 | 독립 선별 HOLD H1·H2(저장소 설정·훅 쓰기)와 재선별 HOLD H3(조상 폴더 옮기기, 하드링크)를 차례로 반영(F35, F36). 시험이 빈 `.env`를 남긴 일(F37) |
 | v12.134 (12-11 설치) | 기억 봇 폴더 설정(의도한 쓰기는 `memory/`·`MEMORY.md`. 봇 폴더 바로 아래 새 파일 만들기는 열린 채라는 한계가 있다, F32) + 관리 층에 그 봇 `.claude` 보호, 현황판 봇 설정에 `git * push`·`git * push *`·`git * commit *`, selftest에 보통 셸의 비정상 종료 = 실패와 만들기·지우기 분리 | 가운데 와일드카드 실측(F38), 교차 모델 자문 b-1·b-2(F37, F42). 독립 선별 PASS |
 | v12.135 (12-11 설치) | 봇 설정에 관리자 CLI의 `computer`·`exec`·`vm`·`worktree`·`repo` 거부와 기존 거부의 절대경로·앱 번들 경로 꼴(이름·`/opt/homebrew/bin`·앱 번들 세 꼴), 현황판 봇의 성격·지침·설정 파일 쓰기 거부, 세 봇 탐침에 이름 바꾸기·옮기기 칸. 관리 설정은 안 바꿈 | 독립 선별 4-1(`computer`로 실행 중인 앱 목록에 비밀번호 관리자가 보임, 창 구조 읽기는 재지 않음)·4-3, HOLD 한 칸(앱 번들 경로)(F40). 설치 뒤 이름 바꾸기 칸은 직보 봇에서 EPERM, 다른 두 봇은 재지 못함(F39) |
+| v12.136 (12-12 설치) | **GPU 학습 래퍼 하나.** 동사는 `start <작업 JSON>`·`status`·`stop`·`check`(승인 없음 — 돈·되돌릴 수 없는 일 없음). 작업은 전용 `(deny default)` Seatbelt 안에서 돈다. 세션보다 넓은 것은 GPU 사용자 클라이언트 열기·Metal 컴파일러 서비스 조회뿐이고, 망·fork·다른 실행 파일·`out/` 밖 쓰기·링크 만들기는 세션보다 좁게 막는다. 읽기 거부는 관리 설정 denyRead + Claude Code가 스스로 더하는 거부 + 에이전트 토큰 폴더로 만든다. 래퍼는 root 소유 폴더부터 `O_NOFOLLOW`로 경로를 걷고, 한 번에 하나·시간·메모리 상한을 두고, 작업을 pid + 시작 시각으로 알아본다. 관리 설정은 `allow`와 `excludedCommands`에 같은 다섯 꼴만 더했다(거부 삭제 0건) | 세션 샌드박스 안에서 Metal 장치가 없었다(F43). 독립 선별 HOLD 두 번과 Codex 자문 차단 후보 넷을 반영(F44), 설치 시험 한 칸에서 멈춘 뒤 다시 설치(F48) |
+| v12.137 (12-12 설치) | 작업 프로필에 `file-issue-extension` 허용 한 블록(read-write 클래스, 사용자 캐시의 Metal 프런트엔드 캐시 폴더 하나). 작업 자신의 공유 캐시 쓰기는 열지 않는다. 점검과 설치 문에 JIT 커널·4비트 역전파 칸, 거부 기록 모으기 고침, `kern.procargs2` 칸은 INFO로. 관리 설정은 안 바꿈 | 점검은 통과했는데 첫 학습 걸음이 JIT에서 실패했다(F45). 첫 두 수(공유 캐시 직접 쓰기)는 독립 선별 HOLD와 설치 문에서 멈췄고, 거부 기록으로 원인을 Metal 컴파일러 서비스의 확장 토큰으로 확정했다(F46). 세션 샌드박스의 `kern.procargs2` 읽기는 새로 찾은 성질이다(F47) |
 
 ## 함께 바꾼 운영 규칙
 
@@ -47,4 +49,5 @@ v10 이후 설치본은 샌드박스 밖에서 도는 도구를 `/opt/claude-too
 - 관리 설정에는 같은 줄을 두 곳에 올린다. `permissions.allow`(또는 `ask`)는 승인 여부를, `sandbox.excludedCommands`는 샌드박스 밖 실행을 정한다. 하나만 올리면 어긋난다(F18).
 - 승인 수준은 동사마다 다르다. production 배포, 돈이 드는 장비 빌리기, 되돌릴 수 없는 지우기는 `ask`(매번 사람 승인), 읽기·상태 확인은 allow.
 - 래퍼가 하는 일은 동사마다 좁게 정해져 있다(인자 꼴 검사, 시간·크기 상한, 대상 고정). 사람 설치(v12.90)에서 root 로 도는 코드는 root 소유 고정 파일뿐이고, 에이전트가 쓴 판 안의 파일은 root 로 실행하지 않는다.
+- 래퍼가 띄운 작업에 세션에 없는 하드웨어(GPU)를 열어야 할 때는 세션 샌드박스를 넓히지 않는다. 래퍼가 그 작업 하나에 전용 Seatbelt 프로필을 씌운다(v12.136~, [ARCHITECTURE](ARCHITECTURE.md) "4판" 절).
 - 동사 표는 설치본 쪽에서 관리하며 이 저장소에는 옮기지 않았다.
