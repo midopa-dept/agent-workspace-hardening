@@ -73,6 +73,11 @@
 - [cairn-harness](https://github.com/midopa-dept/cairn-harness): 에이전트가 장기간 코드를 바꾸는 프로젝트의 권한·작업 상태·검증·인수 계약. 이 저장소가 "에이전트가 닿을 수 있는 범위"라면 Cairn은 "에이전트가 일을 끝냈다고 말할 수 있는 조건"을 다룬다.
 - [education-harness](https://github.com/midopa-dept/education-harness): 같은 방식으로 교육자료를 만들며 얻은 규칙.
 
+## 관련 기록
+
+- [블로그: AI 에이전트에게 터미널을 쥐여 주며 만든 최소 권한 울타리](https://midopa-dept.github.io/posts/agent-workspace-hardening/): 이 저장소의 4겹 방어와 권한 규칙이 뚫린 자리를 실측대로 풀어 쓴 해설.
+- [블로그: AI가 "다 고쳤습니다" 할 때 뒤에서 치는 사기 3가지, 그리고 PreToolUse 훅으로 채점표 잠그기](https://midopa-dept.github.io/posts/ai-coding-pretooluse-hook/)([영상](https://youtu.be/lvXCOVH92Dk)): 이 저장소가 쓰는 PreToolUse hook의 배경 해설.
+
 ## 라이선스
 
 [MIT License](LICENSE).

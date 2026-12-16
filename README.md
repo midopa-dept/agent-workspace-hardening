@@ -71,6 +71,13 @@ Permission rules and the hook stop the forms an agent normally uses. They cannot
 - [cairn-harness](https://github.com/midopa-dept/cairn-harness): authority, task state, verification, and acceptance contracts for projects where agents change code over long periods. This repository covers "what an agent can reach"; Cairn covers "when an agent may say the work is done."
 - [education-harness](https://github.com/midopa-dept/education-harness): rules learned while producing course material the same way.
 
+## Related write-ups
+
+These are in Korean.
+
+- [Blog: the least-privilege fence built while handing an AI agent a terminal](https://midopa-dept.github.io/posts/agent-workspace-hardening/): an explainer of this repository's four layers of defense and where the permission rules were breached, as measured.
+- [Blog: three tricks behind an AI's "all fixed", and locking the scoresheet with a PreToolUse hook](https://midopa-dept.github.io/posts/ai-coding-pretooluse-hook/) ([video](https://youtu.be/lvXCOVH92Dk)): background on the PreToolUse hook used here.
+
 ## License
 
 [MIT License](LICENSE).
