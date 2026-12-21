@@ -3,8 +3,11 @@
     python3 -W error::ResourceWarning -I -m unittest discover -s tests
 Standard library only (Python 3.11+). The tests do not call sandbox-exec (macOS-only, cannot nest);
 seatbelt/selftest.py measures a real profile on a Mac. Each "regression" test names the review finding it covers.
+Run inside a sandbox that denies opening a folder above $TMPDIR, the broker tests that go through open_nofollow skip and name that folder.
 """
 import datetime as dt
+import errno
+import functools
 import importlib.util
 import json
 import os
@@ -13,6 +16,7 @@ import subprocess
 import tempfile
 import threading
 import unittest
+from unittest import mock
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
@@ -123,6 +127,49 @@ class FakeRun:
         return subprocess.CompletedProcess(argv, 0, out, "")
 
 
+def sandbox_denied_folder(path):
+    """Open `path` one folder at a time from "/" the way broker.open_nofollow does, and name the first folder
+    whose open fails with EPERM (a sandbox denying file-read-data), or return None. Any other error returns
+    None, so the test runs and shows it."""
+    where, dfd = "/", None
+    try:
+        dfd = os.open("/", os.O_RDONLY | os.O_DIRECTORY)
+        for p in [p for p in path.split("/") if p]:
+            where = os.path.join(where, p)
+            nfd = os.open(p, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW, dir_fd=dfd)
+            os.close(dfd)
+            dfd = nfd
+    except OSError as e:
+        return "%s (%s)" % (where, e.strerror) if e.errno == errno.EPERM else None
+    finally:
+        if dfd is not None:
+            os.close(dfd)
+    return None
+
+
+def needs_open_nofollow(test):
+    """Skip when the sandbox denies opening a folder above self.t. There every open_nofollow call fails on that
+    folder, so these tests would error, or pass on that failure instead of the link, NUL or FIFO check."""
+    @functools.wraps(test)
+    def run(self):
+        denied = sandbox_denied_folder(self.t)
+        if denied:
+            self.skipTest("sandbox denies opening %s, which broker.open_nofollow needs; run outside the sandbox" % denied)
+        return test(self)
+    return run
+
+
+def fail_open(name, err):
+    """os.open that fails with `err` for the folder `name` opened relative to a folder (dir_fd), as a sandbox would."""
+    real = os.open
+
+    def fake(path, flags, mode=0o777, *, dir_fd=None):
+        if path == name and dir_fd is not None:
+            raise OSError(err, os.strerror(err))
+        return real(path, flags, mode, dir_fd=dir_fd)
+    return mock.patch.object(os, "open", fake)
+
+
 class BrokerTest(Tmp):
     def mk(self):
         repo = os.path.join(self.t, "repo"); os.makedirs(repo + "/audits")
@@ -145,6 +192,27 @@ class BrokerTest(Tmp):
             BR.parse(json.dumps({"verb": "audit-push", "files": ["audits/a.toml\n"]}).encode())
         self.assertIsNone(BR.ID_RE.fullmatch("r1.json\n"))
 
+    def test_sandbox_probe_skips_on_ancestor_eperm(self):
+        top = self.t.split("/")[1]
+        ran = []
+        with fail_open(top, errno.EPERM):
+            self.assertEqual(sandbox_denied_folder(self.t), "/%s (%s)" % (top, os.strerror(errno.EPERM)))
+            with self.assertRaisesRegex(BR.Bad, r"link or missing directory in path: .* \(Operation not permitted\)"):
+                BR.open_nofollow(os.path.join(self.t, "f"), os.O_RDONLY)
+            with self.assertRaisesRegex(unittest.SkipTest, "sandbox denies opening /%s " % top):
+                needs_open_nofollow(lambda s: ran.append(1))(self)
+        self.assertEqual(ran, [])
+
+    def test_sandbox_probe_ignores_other_errors(self):
+        top = self.t.split("/")[1]
+        for err in (errno.EACCES, errno.ENOENT, errno.ELOOP):
+            ran = []
+            with fail_open(top, err):
+                self.assertIsNone(sandbox_denied_folder(self.t), os.strerror(err))
+                needs_open_nofollow(lambda s: ran.append(1))(self)
+            self.assertEqual(ran, [1], os.strerror(err))
+
+    @needs_open_nofollow
     def test_audit_push(self):
         b, repo, _ = self.mk()
         put(repo + "/audits/a.toml", "verdict = 'PASS'\n")
@@ -156,6 +224,7 @@ class BrokerTest(Tmp):
         self.assertTrue(all(c[1:3] == ["-c", "core.hooksPath=/dev/null"] for c in self.run_.calls))
         self.assertEqual(read(os.path.join(self.t, "clone/audits/a.toml")), "verdict = 'PASS'\n")
 
+    @needs_open_nofollow
     def test_refuses_links_and_nul(self):
         b, repo, _ = self.mk()
         put(repo + "/audits/nul.toml", b"a\0b", "wb")
@@ -168,6 +237,7 @@ class BrokerTest(Tmp):
         with self.assertRaises(BR.Bad):
             b.audit_push(["audits/s.toml"])
 
+    @needs_open_nofollow
     def test_regression_clone_audits_link_refused(self):  # finding 5
         b, repo, _ = self.mk()
         put(repo + "/audits/a.toml", "x = 1\n")
@@ -178,6 +248,7 @@ class BrokerTest(Tmp):
             b.audit_push(["audits/a.toml"])
         self.assertEqual(os.listdir(elsewhere), [])
 
+    @needs_open_nofollow
     def test_regression_open_nofollow_refuses_any_link_component(self):  # finding 5
         real = os.path.join(self.t, "real"); os.makedirs(real); put(real + "/f", "x")
         os.symlink(real, os.path.join(self.t, "via"))
@@ -187,6 +258,7 @@ class BrokerTest(Tmp):
             BR.write_nofollow(os.path.join(self.t, "via", "g"), b"y")
         self.assertFalse(os.path.exists(real + "/g"))
 
+    @needs_open_nofollow
     def test_regression_fifo_does_not_hang(self):  # finding 6
         b, repo, spool = self.mk()
         os.mkfifo(repo + "/audits/pipe.toml")
@@ -210,6 +282,7 @@ class BrokerTest(Tmp):
                      "--remote-prefix", "https://x/", "--notify", "/bin/true"])
         self.assertFalse(os.path.exists(real + "/done"))
 
+    @needs_open_nofollow
     def test_notify_force_rate_limit(self):
         b, _, spool = self.mk()
         put(spool + "/r1.json", '{"verb":"notify-force"}')
@@ -220,6 +293,7 @@ class BrokerTest(Tmp):
             b.handle("r1.json", now=1010)
         b.handle("r1.json", now=1000 + 3700)
 
+    @needs_open_nofollow
     def test_once_writes_result_and_moves(self):
         b, _, spool = self.mk()
         put(spool + "/r2.json", '{"verb":"notify"}')
